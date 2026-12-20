@@ -1,0 +1,149 @@
+## 14.14
+
+### (a) Functional Dependencies
+
+**Attributes involved:**
+`patientNo`, `fullName`, `wardNo`, `bedNo`, `wardName`, `drugNo`, `name`, `description`, `dosage`, `methodOfAdmin`, `unitsPerDay`, `startDate`, `finishDate`
+
+**Assumptions:**
+- A patient has only one full name.
+- A ward has only one name.
+- A patient is assigned to only one ward and one bed at a time.
+- A drug has a unique name, description, dosage and method of administration.
+- The combination of a patient + drug + start date uniquely identifies a medication period (a patient can receive the same drug more than once on different dates).
+
+**Functional Dependencies:**
+
+| Determinant                        | → | Dependent attributes                                      |
+|------------------------------------|---|-----------------------------------------------------------|
+| `patientNo`                        | → | `fullName`, `wardNo`, `bedNo`                             |
+| `wardNo`                           | → | `wardName`                                                |
+| `drugNo`                           | → | `name`, `description`, `dosage`, `methodOfAdmin`          |
+| `patientNo`, `drugNo`, `startDate` | → | `unitsPerDay`, `finishDate`                               |
+
+---
+
+### (b) Normalization to 3NF
+
+**UNF (from the form):**
+```
+PatientMedicationForm (
+    patientNo, fullName, wardNo, bedNo, wardName,
+    { (drugNo, name, description, dosage, methodOfAdmin, unitsPerDay, startDate, finishDate) }
+)
+```
+
+**1NF** :
+```
+PatientMedication (
+    patientNo, fullName, wardNo, bedNo, wardName,
+    drugNo, name, description, dosage, methodOfAdmin,
+    unitsPerDay, startDate, finishDate
+)
+```
+
+**2NF** :
+```
+Patient    (patientNo, fullName, wardNo, bedNo, wardName)
+Drug       (drugNo, name, description, dosage, methodOfAdmin)
+Prescribed (patientNo, drugNo, startDate, unitsPerDay, finishDate)
+```
+
+**3NF** (remove transitive dependencies):
+`wardName` depends only on `wardNo`, so we separate Ward:
+
+| Relation     | Attributes                                              | Primary Key                          | Foreign Keys                  |
+|--------------|---------------------------------------------------------|--------------------------------------|-------------------------------|
+| **Patient**  | `patientNo`, `fullName`, `wardNo`, `bedNo`              | `patientNo`                          | `wardNo` → Ward               |
+| **Ward**     | `wardNo`, `wardName`                                    | `wardNo`                             | —                             |
+| **Drug**     | `drugNo`, `name`, `description`, `dosage`, `methodOfAdmin` | `drugNo`                          | —                             |
+| **Prescribed** | `patientNo`, `drugNo`, `startDate`, `unitsPerDay`, `finishDate` | (`patientNo`, `drugNo`, `startDate`) | `patientNo` → Patient<br>`drugNo` → Drug |
+
+---
+
+### (c) Keys Summary (3NF)
+
+| Relation    | Primary Key                              | Alternate Key | Foreign Keys        |
+|-------------|------------------------------------------|---------------|---------------------|
+| Patient     | `patientNo`                              | —             | `wardNo`            |
+| Ward        | `wardNo`                                 | —             | —                   |
+| Drug        | `drugNo`                                 | —             | —                   |
+| Prescribed  | (`patientNo`, `drugNo`, `startDate`)     | —             | `patientNo`, `drugNo` |
+
+---
+
+## 14.15
+
+### (a) Update Anomalies
+
+**Insertion anomaly**
+You cannot insert a new dentist (e.g. S1040 – “Anna Brown”) until that dentist has at least one patient appointment.
+
+**Deletion anomaly**
+If you delete the only appointment of Robin Plevin (S1032) with John Walker, you also lose the information that Robin Plevin works at surgery S13.
+
+**Modification (Update) anomaly**
+If Tony Smith changes his name or is reassigned to a different surgery, you must update every row that contains S1011. Inconsistent updates can easily occur.
+
+---
+
+### (b) Functional Dependencies
+
+**Attributes:**
+`staffNo`, `dentistName`, `patNo`, `patName`, `appointmentDate`, `appointmentTime`, `surgeryNo`
+
+**Assumptions:**
+- A staff member has only one name.
+- A patient has only one name.
+- A staff member is allocated to only one surgery.
+- On any given day a dentist works at only one surgery.
+- A patient can have only one appointment with a particular dentist at a particular date/time.
+
+**Functional Dependencies:**
+
+| Determinant                                      | → | Dependent attributes              |
+|--------------------------------------------------|---|-----------------------------------|
+| `staffNo`                                        | → | `dentistName`, `surgeryNo`        |
+| `patNo`                                          | → | `patName`                         |
+| `staffNo`, `appointmentDate`, `appointmentTime`  | → | `patNo`                           |
+| `patNo`, `appointmentDate`, `appointmentTime`    | → | `staffNo`                         |
+
+---
+
+### (c) Normalization to 3NF
+
+**UNF / 1NF** :
+```
+Appointment (
+    staffNo, dentistName, patNo, patName,
+    appointmentDate, appointmentTime, surgeryNo
+)
+```
+
+**2NF / 3NF**
+
+| Relation       | Attributes                                          | Primary Key                                          | Foreign Keys                     |
+|----------------|-----------------------------------------------------|------------------------------------------------------|----------------------------------|
+| **Dentist**    | `staffNo`, `dentistName`, `surgeryNo`               | `staffNo`                                            | —                                |
+| **Patient**    | `patNo`, `patName`                                  | `patNo`                                              | —                                |
+| **Appointment**| `staffNo`, `patNo`, `appointmentDate`, `appointmentTime` | (`staffNo`, `appointmentDate`, `appointmentTime`) | `staffNo` → Dentist<br>`patNo` → Patient |
+
+**Final 3NF relations:**
+
+```text
+Dentist     (staffNo, dentistName, surgeryNo)
+Patient     (patNo, patName)
+Appointment (staffNo, appointmentDate, appointmentTime, patNo)
+```
+
+**Keys:**
+
+| Relation    | Primary Key                                          | Alternate Key                                        | Foreign Keys        |
+|-------------|------------------------------------------------------|------------------------------------------------------|---------------------|
+| Dentist     | `staffNo`                                            | —                                                    | —                   |
+| Patient     | `patNo`                                              | —                                                    | —                   |
+| Appointment | (`staffNo`, `appointmentDate`, `appointmentTime`)    | (`patNo`, `appointmentDate`, `appointmentTime`)      | `staffNo`, `patNo`  |
+
+---
+
+
